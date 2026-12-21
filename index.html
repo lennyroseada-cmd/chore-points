@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chore Points - app mock-up</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1c2433;--mute:#667085;--line:#e3e7ee;--brand:#1f4e79;--brand2:#2f7fc1;--ok:#1a7f4b;--okbg:#e3f6ec;--warn:#9a6700;--warnbg:#fff4d6;--bad:#b42318;--badbg:#fde8e6}
+@media(prefers-color-scheme:dark){:root{--bg:#10151d;--card:#18202c;--ink:#e8edf5;--mute:#98a2b3;--line:#2a3545;--brand:#5aa3e6;--brand2:#3b82c4;--ok:#5fd39a;--okbg:#12301f;--warn:#f2c14e;--warnbg:#3a2f10;--bad:#ff8a7e;--badbg:#3a1714}}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+.banner{background:var(--warnbg);color:var(--warn);font-size:12px;padding:8px 16px;text-align:center}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:20px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--mute);font-size:13px}
+.pts{font-size:44px;font-weight:700;color:var(--brand);line-height:1}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--brand2);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+button.bad{background:var(--bad)}button.ok{background:var(--ok);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tag{font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px}
+.tag.pending{background:var(--warnbg);color:var(--warn)}.tag.approved{background:var(--okbg);color:var(--ok)}.tag.declined{background:var(--badbg);color:var(--bad)}
+.plus{color:var(--ok);font-weight:700}.minus{color:var(--bad);font-weight:700}
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kids button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:18px;font-size:15px}
+.av{font-size:30px;display:block;margin-bottom:6px}
+.email{border-left:4px solid var(--brand2);background:var(--card);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:13px;white-space:pre-line}
+.email b{display:block;margin-bottom:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;max-width:90%;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+.badge{background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="banner">MOCK-UP ONLY: no real emails or notifications are sent and nothing is saved. A real version would need to be discussed with your BT team first.</div>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const PARENT_EMAIL="parent@example.com";
+const kids=[{id:1,name:"Child 1",av:"🦊",email:"child1@example.com"},{id:2,name:"Child 2",av:"🐼",email:"child2@example.com"},{id:3,name:"Child 3",av:"🦁",email:"child3@example.com"}];
+const chores=[["Make bed",1],["Tidy bedroom",1],["Set / clear table",1],["Homework done",1],["Feed pets",2],["Wash up",2],["Put laundry away",2],["Help cook dinner",2],["Take out bins",3],["Vacuum a room",4],["Clean bathroom",5],["Garden help",5]];
+const shop=[["Snack",3,"🍪"],["Treat / dessert",5,"🍨"],["Wifi - 30 mins",5,"📶"],["Gadget time - 30 mins",5,"🎮"],["Gadget time - 1 hour",10,"📱"],["Film night pick",15,"🎬"],["Choose dinner",15,"🍕"],["Family activity pick",20,"🎡"]];
+let tx=[],emails=[],id=1;
+const today=()=>new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const add=(k,type,label,pts,status="approved")=>tx.unshift({id:id++,k,type,label,pts,status,date:today()});
+[1,2,3].forEach((k,i)=>{add(k,"chore","Make bed",1+i);add(k,"chore","Wash up",2);add(k,"chore","Clean bathroom",5);add(k,"purchase","Snack",-3)});
+let user=null,tab="home";
+const kid=k=>kids.find(x=>x.id===k);
+const bal=k=>tx.filter(t=>t.k===k&&(t.status==="approved"||(t.status==="pending"&&t.pts<0))).reduce((a,t)=>a+t.pts,0);
+const pendingEarn=k=>tx.filter(t=>t.k===k&&t.status==="pending"&&t.pts>0).reduce((a,t)=>a+t.pts,0);
+const toast=m=>{const e=document.getElementById("toast");e.textContent=m;e.className="toast show";setTimeout(()=>e.className="toast",2600)};
+function mail(to,subject,body){emails.unshift({to,subject,body,time:new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})});toast("Simulated email sent to "+to)}
+const mine=()=>user==="parent"?emails.filter(e=>e.to===PARENT_EMAIL):emails.filter(e=>e.to===kid(user).email);
+
+function claim(k,i){const [n,p]=chores[i];add(k,"chore",n,p,"pending");
+ mail(PARENT_EMAIL,"Approval needed: "+kid(k).name+" - "+n,kid(k).name+" says they have done '"+n+"' (+"+p+" pts).\nOpen the app to approve or decline.");render()}
+function buy(k,i){const [n,p]=shop[i];add(k,"purchase",n,-p,"pending");
+ mail(PARENT_EMAIL,"Purchase request: "+kid(k).name+" - "+n,kid(k).name+" wants '"+n+"' for "+p+" pts.\nOpen the app to approve or decline.");
+ mail(kid(k).email,"Request sent: "+n,"Your request for '"+n+"' ("+p+" pts) has been sent to your parent.\nPoints available now: "+bal(k));render()}
+function decide(t,ok){t.status=ok?"approved":"declined";const k=t.k,b=bal(k);
+ if(t.pts>0)mail(kid(k).email,ok?"You earned "+t.pts+" points!":"Chore not approved: "+t.label,
+  ok?"'"+t.label+"' approved: +"+t.pts+" pts.\nNew balance: "+b+" pts.\nYou can spend them in the Shop.":"'"+t.label+"' was not approved this time.\nBalance: "+b+" pts.");
+ else mail(kid(k).email,ok?"Purchase approved: "+t.label:"Purchase declined: "+t.label,
+  ok?"Receipt: "+t.label+" (-"+(-t.pts)+" pts) on "+t.date+".\nNew balance: "+b+" pts.":"'"+t.label+"' was declined. Your "+(-t.pts)+" pts were returned.\nBalance: "+b+" pts.");
+ render()}
+
+function render(){const a=document.getElementById("app");
+ if(!user){a.innerHTML='<div class="top"><h1>Chore Points</h1></div><p class="muted">Who is using the app?</p><div class="kids">'+kids.map(k=>`<button onclick="login(${k.id})"><span class="av">${k.av}</span>${k.name}</button>`).join("")+'<button onclick="login(\'parent\')"><span class="av">👤</span>Parent</button></div>';return}
+ const isP=user==="parent";const tabs=isP?[["home","Approvals"],["overview","Children"],["mail","Notifications"]]:[["home","My points"],["chores","Do a chore"],["shop","Shop"],["hist","Transactions"],["mail","Notifications"]];
+ const pend=tx.filter(t=>t.status==="pending").length;
+ let h=`<div class="top"><h1>${isP?"Parent":kid(user).av+" "+kid(user).name}</h1><button class="ghost" onclick="logout()">Switch user</button></div><div class="tabs">`+tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')">${l}${k==="home"&&isP&&pend?`<span class="badge">${pend}</span>`:""}${k==="mail"&&mine().length?`<span class="badge">${mine().length}</span>`:""}</button>`).join("")+"</div>";
+ if(isP){
+  if(tab==="home"){const p=tx.filter(t=>t.status==="pending");h+=p.length?p.map(t=>`<div class="card row"><div><b>${kid(t.k).name}</b>: ${t.label}<div class="muted">${t.type==="chore"?"Chore, +"+t.pts+" pts":"Purchase, "+t.pts+" pts"} · ${t.date}</div></div><div><button class="ok" onclick="decide(tx.find(x=>x.id==${t.id}),true)">Approve</button> <button class="bad" onclick="decide(tx.find(x=>x.id==${t.id}),false)">Decline</button></div></div>`).join(""):'<div class="card muted">Nothing waiting for approval.</div>'}
+  if(tab==="overview")h+=kids.map(k=>`<div class="card row"><div><span class="av" style="display:inline">${k.av}</span> <b>${k.name}</b><div class="muted">${pendingEarn(k.id)} pts awaiting approval</div></div><div class="pts" style="font-size:28px">${bal(k.id)}</div></div>`).join("");
+ }else{
+  const k=user;
+  if(tab==="home")h+=`<div class="card"><div class="muted">Points available</div><div class="pts">${bal(k)}</div><div class="muted" style="margin-top:6px">${pendingEarn(k)} more waiting for approval</div></div><h2>What you can buy now</h2>`+shop.filter(s=>s[1]<=bal(k)).map(s=>`<div class="card row"><span>${s[2]} ${s[0]}</span><b>${s[1]} pts</b></div>`).join("")||"";
+  if(tab==="home"&&!shop.some(s=>s[1]<=bal(k)))h+='<div class="card muted">Not enough points yet. Do some chores!</div>';
+  if(tab==="chores")h+=chores.map(([n,p],i)=>{const dis=tx.some(t=>t.k===k&&t.label===n&&t.status==="pending");return `<div class="card row"><div>${n}<div class="muted">+${p} pts</div></div><button ${dis?"disabled":""} onclick="claim(${k},${i})">${dis?"Sent":"I did it"}</button></div>`}).join("");
+  if(tab==="shop")h+=`<div class="muted">You have ${bal(k)} pts</div><br>`+shop.map(([n,p,e],i)=>`<div class="card row"><span>${e} ${n}<div class="muted">${p} pts</div></span><button ${p>bal(k)?"disabled":""} onclick="buy(${k},${i})">Buy</button></div>`).join("");
+  if(tab==="hist")h+=tx.filter(t=>t.k===k).map(t=>`<div class="card row"><div>${t.label}<div class="muted">${t.date} · ${t.type==="chore"?"Chore":"Purchase"}</div></div><div style="text-align:right"><span class="${t.pts>0?"plus":"minus"}">${t.pts>0?"+":""}${t.pts}</span><br><span class="tag ${t.status}">${t.status}</span></div></div>`).join("");
+ }
+ if(tab==="mail")h+='<p class="muted">Simulated emails/notifications this user would receive:</p>'+(mine().map(e=>`<div class="email"><b>${e.subject}</b>To: ${e.to} · ${e.time}\n\n${e.body}</div>`).join("")||'<div class="card muted">No messages yet. Try a chore or a purchase.</div>');
+ a.innerHTML=h}
+function login(u){user=u;tab="home";render()}function logout(){user=null;render()}function go(t){tab=t;render()}
+render();
+</script>
+</body>
+</html>
